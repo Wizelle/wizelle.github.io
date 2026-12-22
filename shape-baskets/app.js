@@ -1,0 +1,102 @@
+'use strict';
+const $=s=>document.querySelector(s),types=['square','triangle','circle'],names={square:'사각형',triangle:'삼각형',circle:'원'},colors={square:'#377cda',triangle:'#edbd28',circle:'#e65e59'},pales={square:'#dceaf9',triangle:'#fbefbd',circle:'#f9ddda'};
+const variants={square:['square','diamond','rectangle','parallelogram','trapezoid'],triangle:['equilateral','right','isosceles','inverted','equilateral'],circle:['circle','circle','circle','circle','circle']};
+const variantNames={square:'정사각형',diamond:'마름모',rectangle:'직사각형',parallelogram:'평행사변형',trapezoid:'사다리꼴',equilateral:'정삼각형',right:'직각삼각형',isosceles:'이등변삼각형',inverted:'역삼각형',circle:'원'};
+function shape(t,v,c){v=v||({square:'square',triangle:'equilateral',circle:'circle'})[t];c=c||colors[t];const paths={diamond:'M50 5L92 50L50 95L8 50Z',parallelogram:'M27 20L96 20L73 80L4 80Z',trapezoid:'M28 20L72 20L96 82L4 82Z',equilateral:'M50 7L97 88.4L3 88.4Z',right:'M10 10L90 90L10 90Z',isosceles:'M50 5L80 92L20 92Z',inverted:'M3 12L97 12L50 93.4Z'};const body=v==='square'?'<rect x="10" y="10" width="80" height="80"/>':v==='rectangle'?'<rect x="4" y="23" width="92" height="54"/>':v==='circle'?'<circle cx="50" cy="50" r="43"/>':`<path d="${paths[v]}"/>`;return `<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="${c}">${body}</g></svg>`}
+function itemShape(item){return shape(item.t,item.v,item.color)}
+let level=1,round=0,used=new Set(),selected=null,drag=null,items=[],progress=[];
+function targetCount(){return level===3?(round+2)*3:level===2?5:3}
+function shuffled(values){const a=[...values];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function stageItems(stage,stageRound){
+  const t=types[stageRound];
+  if(stage===1)return [{t:types[(stageRound+1)%3],s:54},{t,s:74},{t:types[(stageRound+2)%3],s:43},{t,s:45},{t:types[(stageRound+1)%3],s:78},{t,s:59}];
+  const sizes=t==='circle'?[82,92,62,76,100]:[92,86,100,90,94];
+  const correct=variants[t].map((v,i)=>({t,v,s:sizes[i]}));
+  const wrong=[];
+  for(let i=0;i<3;i++){
+    const other=types[(stageRound+1+i%2)%3];
+    const choices=variants[other];
+    wrong.push({t:other,v:choices[Math.floor(Math.random()*choices.length)],s:88+i*3});
+  }
+  return shuffled(colorStageTwoItems([...correct,...wrong],t));
+}
+function colorStageTwoItems(shapes,target){
+  const correct=shapes.filter(item=>item.t===target);
+  const sameColor=new Set(shuffled(correct).slice(0,2));
+  const otherColors=shuffled([colors.square,colors.triangle,colors.circle,'#1aa48b'].filter(c=>c!==colors[target]));
+  const wrongColors=shuffled(['#8f55c8','#f28b24','#283b82','#91bd30','#55b8e9']);
+  return shapes.map(item=>{
+    const color=item.t===target?(sameColor.has(item)?colors[target]:otherColors.pop()):wrongColors.pop();
+    return {t:item.t,v:item.v,s:item.s,color};
+  });
+}
+const difficulties=['쉬움','보통','어려움'];
+function stageThreeItems(difficulty){const n=difficulty+2,basic={square:'square',triangle:'equilateral',circle:'circle'},others={square:['diamond','rectangle','parallelogram','trapezoid'],triangle:['right','isosceles','inverted'],circle:['circle','circle','circle']};const extraColors=shuffled(['#8f55c8','#f28b24','#283b82','#91bd30','#55b8e9','#18a188','#d94298','#9b542f','#6a7680']);let colorIndex=0;const all=[];for(const t of types){const forms=difficulty===0?[basic[t],basic[t]]:[basic[t],...shuffled(others[t]).slice(0,n-1)];const own=difficulty===1?1+Math.floor(Math.random()*(n-1)):Math.floor(Math.random()*n);for(let i=0;i<n;i++)all.push({t,v:forms[i],color:i===own?colors[t]:extraColors[colorIndex++],s:difficulty===0?[82,65][i]:[88,95,73,83][i]})}return shuffled(all)}
+function basketButtons(){return level===3?[...document.querySelectorAll('#multi-baskets .basket')]:[$('#basket')]}
+function basketType(button){return level===3?button.dataset.type:types[round]}
+function nextLabel(){return round===2?'다시하기 ↻':level===3?'다음 난이도 →':'다음 도형 →'}
+function renderBaskets(){if(level===3){const holder=$('#multi-baskets');if(!holder.children.length)holder.innerHTML=types.map(t=>`<button type="button" class="basket" data-type="${t}" aria-label="${names[t]} 바구니에 넣기"></button>`).join('');holder.querySelectorAll('.basket').forEach(button=>{const t=button.dataset.type,indices=[...used].filter(i=>items[i].t===t);button.style.setProperty('--color',colors[t]);button.innerHTML=drawBasket(t,indices,button)+`<span class="basket-count">${indices.length} / ${round+2}</span>`;button.onclick=()=>place(selected,t)})}else{$('#basket').innerHTML=drawBasket(types[round]);$('#basket').setAttribute('aria-label',names[types[round]]+' 바구니에 넣기')}}
+let soundOn=true;
+let celebrationFrame=null,celebrationCanvas=null;
+function clearCelebration(){if(celebrationFrame!==null)cancelAnimationFrame(celebrationFrame);celebrationFrame=null;celebrationCanvas?.remove();celebrationCanvas=null}
+function celebrate(){clearCelebration();const canvas=document.createElement('canvas');canvas.className='confetti-canvas';canvas.setAttribute('aria-hidden','true');document.body.append(canvas);celebrationCanvas=canvas;const ctx=canvas.getContext('2d'),w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,2);canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);const palette=['#ff3864','#ffc928','#1976ff','#a54bff','#00bd9d','#ff7b22','#f43ac1'];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,particles=[];for(const side of [0,1])for(let i=0;i<(reduced?25:110);i++){const speed=1+Math.random()*.5;particles.push({x:side?w*.98:w*.02,y:h*.72,vx:(side?-1:1)*(w*(.2+Math.random()*.4)),vy:-h*(.65+Math.random()*.55)*speed,size:7+Math.random()*8,color:palette[i%palette.length],angle:Math.random()*Math.PI,spin:(Math.random()-.5)*14,kind:i%9===0?'star':i%4===0?'ribbon':'paper',delay:Math.random()*.14})}const began=performance.now();let last=began;function frame(now){const elapsed=(now-began)/1000,dt=Math.min(.035,(now-last)/1000);last=now;ctx.clearRect(0,0,w,h);for(const p of particles){if(elapsed<p.delay)continue;if(!reduced){p.vy+=h*.66*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=Math.pow(.89,dt);p.angle+=p.spin*dt}else{p.x+=p.vx*.2*dt;p.y-=h*.13*dt}ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle);ctx.globalAlpha=Math.max(0,Math.min(1,(3.15-elapsed)/.7));ctx.fillStyle=p.color;if(p.kind==='star'){ctx.beginPath();for(let j=0;j<10;j++){const r=j%2?p.size*.27:p.size*.65,a=j*Math.PI/5;const x=Math.cos(a)*r,y=Math.sin(a)*r;j?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.closePath();ctx.fill()}else{const flip=.35+Math.abs(Math.cos(elapsed*7+p.angle))*.65;ctx.fillRect(-p.size/2,-p.size/3,p.size*flip,p.kind==='ribbon'?p.size*1.9:p.size*.7)}ctx.restore()}if(elapsed<3.15)celebrationFrame=requestAnimationFrame(frame);else clearCelebration()}celebrationFrame=requestAnimationFrame(frame)}
+const audioEngine=new FeedbackAudio({completeOffset:1.3685714285714285,onComplete:celebrate,onFailure:()=>{$('#feedback').textContent='소리 재생이 중단됐어요. 소리 버튼을 눌러 다시 켜 주세요.'}});
+function stopAudio(){clearCelebration();audioEngine.stop()}
+function unlockAudio(){if(soundOn)audioEngine.unlock()}
+function playResult(ok,completed=false){if(!soundOn){if(ok&&completed)celebrate();return}clearCelebration();audioEngine.play(ok?(completed?'complete':'correct'):'incorrect')}
+for(const event of ['pointerdown','touchend','keydown'])document.addEventListener(event,unlockAudio,{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAudio()});
+function piledPieces(indices=used,element=$('#basket')){const box=element.getBoundingClientRect(),scale=Math.min(box.width/(level===3?300:420),box.height/290)||1,positions=[[180,115,-12],[236,123,10],[186,173,-5],[238,181,14],[211,149,-7]];return [...indices].map((i,n)=>{const item=items[i],size=Math.min(116,(item.drawSize||item.s)/scale),[x,y,angle]=positions[n];return `<g class="stacked-piece" data-piece="${i}" transform="rotate(${angle} ${x} ${y})" style="filter:drop-shadow(1px 3px 2px #23354a55)">${itemShape(item).replace('<svg ',`<svg x="${x-size/2}" y="${y-size/2}" width="${size}" height="${size}" `).replace('aria-hidden="true"','aria-hidden="true" style="overflow:visible;stroke:#fff;stroke-width:2;stroke-linejoin:round"')}</g>`}).join('')}
+$('#sample').innerHTML=types.map(t=>shape(t)).join('');$('#sample2').innerHTML=[shape('square','square','#1aa48b'),shape('triangle','equilateral','#f28b24'),shape('circle','circle','#8f55c8')].join('');$('#sample3').innerHTML=[shape('square','diamond','#8f55c8'),shape('triangle','inverted','#f28b24'),shape('circle','circle','#1aa48b')].join('');
+function drawBasket(t,indices=used,element=$('#basket')){const c=colors[t],p=pales[t];const emblem=t==='square'?`<rect x="164" y="99" width="92" height="92" rx="2" fill="${c}"/>`:t==='triangle'?`<path d="M210 90 L270 194 L150 194Z" fill="${c}"/>`:`<circle cx="210" cy="146" r="52" fill="${c}"/>`;let ribs='';for(let i=0;i<10;i++){const z=119+i*20;ribs+=`<path d="M${z} 28L${134+i*17} 64M${z} 262L${134+i*17} 226M91 ${52+i*20}L124 ${70+i*16}M329 ${52+i*20}L296 ${70+i*16}" stroke="${c}" stroke-opacity=".22" stroke-width="4" stroke-linecap="round"/>`}return `<svg viewBox="${level===3?'60 0 300 290':'0 0 420 290'}" aria-hidden="true"><rect x="77" y="12" width="266" height="266" rx="38" fill="${p}" stroke="${c}" stroke-opacity=".48" stroke-width="5"/><rect x="88" y="23" width="244" height="244" rx="30" fill="${c}" fill-opacity=".09"/><path d="M104 35L130 65M316 35L290 65M104 255L130 225M316 255L290 225" stroke="${c}" stroke-opacity=".16" stroke-width="3"/>${ribs}<rect x="122" y="59" width="176" height="172" rx="19" fill="${p}" stroke="${c}" stroke-opacity=".27" stroke-width="3"/><rect x="127" y="64" width="166" height="162" rx="15" fill="#fff" fill-opacity=".19"/>${emblem}${piledPieces(indices,element)}<rect x="83" y="18" width="254" height="254" rx="34" fill="none" stroke="#fff" stroke-opacity=".56" stroke-width="3"/></svg>`}
+function makeRound(){stopAudio();cleanup();selected=null;if(!progress[round])progress[round]={used:new Set(),items:level===3?stageThreeItems(round):stageItems(level,round)};used=progress[round].used;items=progress[round].items;$('#feedback').textContent='';$('#game').classList.toggle('stage-two',level===2);$('#game').classList.toggle('stage-three',level===3);$('#game').dataset.difficulty=round;$('#basket').classList.toggle('hidden',level===3);$('#multi-baskets').classList.toggle('hidden',level!==3);$('.count').classList.toggle('hidden',level===3);$('.leveltag').textContent=level+'단계';$('#total').textContent=targetCount();render()}
+function render(){let t=types[round];document.documentElement.style.setProperty('--color',level===3?'#7994bd':colors[t]);$('#instruction').textContent=level===3?'같은 도형끼리 나누어 담으세요.':names[t]+'을 찾아 담으세요.';$('#steps').setAttribute('aria-label',level===3?'난이도 선택':'도형 선택');$('#steps').innerHTML=(level===3?difficulties:types).map((x,i)=>`<button type="button" data-round="${i}" aria-pressed="${i===round}" class="step ${i===round?'active':''}" ${i===round?'aria-current="step"':''}>${level===3?'':shape(x)}${i+1}. ${level===3?x:names[x]}</button>`).join('');$('#steps').querySelectorAll('[data-round]').forEach(b=>b.onclick=()=>{round=+b.dataset.round;makeRound()});$('#next').classList.toggle('hidden',used.size!==targetCount());$('#next').textContent=nextLabel();renderBaskets();$('#count').textContent=used.size;$('#pieces').innerHTML=items.map((x,i)=>`<button class="piece ${used.has(i)?'used':''} ${selected===i?'selected':''}" data-i="${i}" style="--size:${x.s}px" aria-label="${variantNames[x.v]||names[x.t]} ${i+1}번" aria-pressed="${selected===i}" ${used.has(i)?'disabled':''}>${itemShape(x)}</button>`).join('');$('#pieces').querySelectorAll('button').forEach(b=>{b.addEventListener('pointerdown',down);b.addEventListener('pointermove',move);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',cleanup);b.addEventListener('lostpointercapture',e=>{if(drag&&drag.id===e.pointerId)cleanup()});b.addEventListener('click',e=>{if(e.detail===0){selected=+b.dataset.i;render()}})});sizeChoices()}
+function sizeChoices(){const minimum=Math.min(...items.map(x=>x.s)),maximum=Math.max(...items.map(x=>x.s));$('#pieces').querySelectorAll('.piece').forEach(button=>{const item=items[+button.dataset.i],ratio=maximum===minimum?1:.72+.28*(item.s-minimum)/(maximum-minimum),side=Math.max(20,Math.min(button.clientWidth-16,button.clientHeight-16)*.96*ratio);button.style.setProperty('--render-size',side+'px')})}
+const choiceObserver=new ResizeObserver(sizeChoices);choiceObserver.observe($('#pieces'));
+function down(e){if(e.button!==0||drag)return;unlockAudio();e.preventDefault();selected=+e.currentTarget.dataset.i;$('#pieces').querySelectorAll('button').forEach(b=>{let on=+b.dataset.i===selected;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',on)});drag={id:e.pointerId,i:selected,x:e.clientX,y:e.clientY,node:e.currentTarget,moved:false,ghost:null,size:e.currentTarget.querySelector('svg').getBoundingClientRect().width};drag.node.setPointerCapture(e.pointerId)}
+function dropBasket(x,y){let best=null,distance=Infinity;for(const button of basketButtons()){const r=button.getBoundingClientRect();if(x>=r.left-10&&x<=r.right+10&&y>=r.top-10&&y<=r.bottom+10){const d=Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2);if(d<distance){best=button;distance=d}}}return best}
+function move(e){if(!drag||e.pointerId!==drag.id)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>10)drag.moved=true;if(!drag.moved)return;if(!drag.ghost){drag.ghost=document.createElement('div');drag.ghost.className='ghost';drag.ghost.innerHTML=itemShape(items[drag.i]);document.body.append(drag.ghost)}drag.ghost.style.width=drag.size+'px';drag.ghost.style.height=drag.size+'px';drag.ghost.style.left=e.clientX-drag.size/2+'px';drag.ghost.style.top=e.clientY-drag.size/2+'px';const target=dropBasket(e.clientX,e.clientY);basketButtons().forEach(b=>b.classList.toggle('ready',b===target))}
+function cleanup(){if(!drag)return;let d=drag;drag=null;d.ghost?.remove();basketButtons().forEach(b=>b.classList.remove('ready'));try{d.node.releasePointerCapture(d.id)}catch{}}
+function up(e){if(!drag||e.pointerId!==drag.id)return;let d=drag;let moved=d.moved||Math.hypot(e.clientX-d.x,e.clientY-d.y)>10;const target=dropBasket(e.clientX,e.clientY);cleanup();if(moved&&target)place(d.i,basketType(target))}
+function place(i,target=types[round]){if(i===null||used.has(i))return;let button=level===3?document.querySelector(`#multi-baskets [data-type="${target}"]`):$('#basket');if(items[i].t!==target){playResult(false);$('#feedback').textContent='같은 모양을 찾아보세요';button.classList.remove('wrong');void button.offsetWidth;button.classList.add('wrong');return}const source=$('#pieces').querySelector(`[data-i="${i}"] svg`);items[i].drawSize=source?.getBoundingClientRect().width||items[i].s;playResult(true,used.size===targetCount()-1);used.add(i);selected=null;render();button=level===3?document.querySelector(`#multi-baskets [data-type="${target}"]`):$('#basket');button.classList.remove('pop');void button.offsetWidth;button.classList.add('pop');$('#feedback').textContent=''}
+$('#basket').onclick=()=>place(selected);function enterLevel(next){level=next;$('#home').classList.add('hidden');$('#game').classList.remove('hidden');$('#reset').classList.remove('hidden');$('#back').classList.remove('hidden');document.body.classList.add('in-game');progress=[];round=0;makeRound()};$('#start').onclick=()=>enterLevel(1);$('#start2').onclick=()=>enterLevel(2);$('#start3').onclick=()=>enterLevel(3);function restartCurrentRound(){
+  const order=shuffled(items);
+  // A retry should visibly move at least one shape even if the shuffle repeats.
+  if(order.every((item,index)=>item===items[index]))order.push(order.shift());
+  const nextItems=level===2?colorStageTwoItems(order,types[round]):order;
+  progress[round]={used:new Set(),items:nextItems};
+  makeRound();
+}
+$('#reset').onclick=restartCurrentRound;
+$('#next').onclick=()=>{
+  if(round===2){restartCurrentRound();return}
+  round++;
+  makeRound();
+};
+const isAppleTouchDevice=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function fullscreenElement(){return document.fullscreenElement||document.webkitFullscreenElement}
+function setWorkspaceFullscreen(on){document.body.classList.toggle('workspace-fullscreen',on);$('#full').textContent=on?'전체화면 해제':'전체화면';$('#full').setAttribute('aria-pressed',String(on));requestAnimationFrame(()=>{if(!$('#game').classList.contains('hidden'))renderBaskets()})}
+$('#full').onclick=async()=>{const on=document.body.classList.contains('workspace-fullscreen');if(on){setWorkspaceFullscreen(false);try{if(fullscreenElement()){if(document.exitFullscreen)await document.exitFullscreen();else if(document.webkitExitFullscreen)await document.webkitExitFullscreen()}}catch{}return}setWorkspaceFullscreen(true);if(isAppleTouchDevice)return;try{const root=document.documentElement;if(root.requestFullscreen&&document.fullscreenEnabled!==false){await root.requestFullscreen()}else if(root.webkitRequestFullscreen){await root.webkitRequestFullscreen()}}catch{/* Embedded browsers still use the expanded workspace. */}};
+for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,()=>{if(!isAppleTouchDevice)setWorkspaceFullscreen(!!fullscreenElement())});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('workspace-fullscreen'))setWorkspaceFullscreen(false)});
+window.addEventListener('blur',cleanup);document.addEventListener('visibilitychange',()=>{if(document.hidden)cleanup()});
+
+$('#sound').onclick=()=>{soundOn=!soundOn;$('#sound').textContent=soundOn?'소리 켜짐':'소리 꺼짐';$('#sound').setAttribute('aria-pressed',String(soundOn));if(soundOn)unlockAudio();else stopAudio()};window.addEventListener('resize',()=>{if(!$('#game').classList.contains('hidden'))renderBaskets()});
+
+const back=$('#back');let holdFrame=null,holdStart=null,holdPointer=null;
+function cancelHold(){if(holdFrame!==null)cancelAnimationFrame(holdFrame);holdFrame=null;holdStart=null;holdPointer=null;back.classList.remove('holding');back.style.setProperty('--hold','0%')}
+function goHome(){document.body.classList.remove('in-game');stopAudio();cancelHold();cleanup();$('#home').classList.remove('hidden');$('#game').classList.add('hidden');$('#reset').classList.add('hidden');$('#back').classList.add('hidden')}
+function tickHold(now){if(holdStart===null)return;const elapsed=now-holdStart;back.style.setProperty('--hold',Math.min(100,elapsed/20)+'%');if(elapsed>=2000){goHome();return}holdFrame=requestAnimationFrame(tickHold)}
+function beginHold(){if(holdStart!==null)return;holdStart=performance.now();back.classList.add('holding');holdFrame=requestAnimationFrame(tickHold)}
+back.addEventListener('pointerdown',e=>{if(e.button!==0||e.isPrimary===false)return;e.preventDefault();back.setPointerCapture(e.pointerId);beginHold();holdPointer=e.pointerId});
+back.addEventListener('pointermove',e=>{if(holdPointer!==e.pointerId)return;const r=back.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)cancelHold()});
+for(const type of ['pointerup','pointercancel','lostpointercapture','blur'])back.addEventListener(type,cancelHold);
+back.addEventListener('click',e=>e.preventDefault());back.addEventListener('contextmenu',e=>e.preventDefault());
+back.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)beginHold()}});back.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')cancelHold()});window.addEventListener('blur',cancelHold);document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelHold()});
+
+// Cancel native selection and image dragging without swallowing button clicks.
+for(const type of ['contextmenu','selectstart','dragstart'])document.addEventListener(type,e=>e.preventDefault(),{capture:true});
+document.addEventListener('selectionchange',()=>{const selection=window.getSelection();if(selection&&!selection.isCollapsed)selection.removeAllRanges()});
+function blockNativeGesture(e){if(document.body.classList.contains('in-game')||document.body.classList.contains('workspace-fullscreen')){if(e.cancelable)e.preventDefault()}}
+document.addEventListener('touchmove',blockNativeGesture,{passive:false});
+for(const type of ['gesturestart','gesturechange','gestureend'])document.addEventListener(type,blockNativeGesture,{passive:false});
