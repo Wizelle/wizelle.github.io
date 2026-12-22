@@ -1,0 +1,19 @@
+{
+  "id": "/touch-geoboard/",
+  "name": "터치 지오보드",
+  "short_name": "지오보드",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f6fc",
+  "theme_color": "#f3f6fc",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
