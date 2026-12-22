@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e9f2f8">
+<title>AI 그림 프롬프트 만들기</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+<header><h1><span class="letter-icon" aria-hidden="true"><span>ㄱ</span><span>ㄴ</span><span>ㄷ</span></span>AI 그림 프롬프트 만들기</h1><nav aria-label="교사용 도구">
+<button id="teacher-trigger" type="button" aria-haspopup="dialog" aria-description="3초 동안 길게 누르세요." title="3초 동안 길게 누르세요">⚙ 교사 설정<span class="hold-hint" aria-hidden="true">3초</span></button><button id="sound" data-action="sound" aria-pressed="true">♪ 소리 켜짐</button><button data-action="reset">다시하기</button>
+</nav></header>
+<main>
+<section id="intro"><h2>칸을 누르거나 위·아래로 쓸어 보세요.</h2><p>탭: 직접 선택, 위·아래 스와이프: 랜덤 선택</p></section>
+<section class="sentence" aria-label="그림 프롬프트 구성">
+<div class="slot-group who"><h2>누가</h2><button class="slot" id="who" data-slot="who" aria-label="누가 선택" aria-expanded="false"><span>—</span></button></div>
+<div class="slot-group how"><h2>어떤 모습</h2><button class="slot" id="how" data-slot="how" aria-label="어떤 모습 선택" aria-expanded="false"><span>—</span></button></div>
+<strong class="ending">그림 그려줘</strong>
+</section>
+<div class="selection-area">
+  <section id="result" hidden>
+    <button data-action="copy">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 16H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v3"/><rect x="8" y="8" width="13" height="13" rx="2"/></svg>
+      프롬프트 복사
+    </button>
+    <button data-action="read">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 5 6 9H3v6h3l5 4V5Zm4 4a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg>
+      문장 듣기
+    </button>
+  </section>
+  <section id="picker" hidden aria-label="단어 선택"><div class="picker-head"><h2 id="picker-title"></h2><button data-action="close">× 닫기</button></div><div id="words"></div></section>
+</div>
+</main>
+<footer><span>Created by Wiz, 2026</span></footer>
+</div>
+<dialog id="teacher" aria-labelledby="dialog-title">
+  <form method="dialog">
+    <h2 id="dialog-title" tabindex="-1" autofocus>교사 설정</h2>
+    <p>한 줄에 단어 하나씩 입력해 주세요. 각 목록에 최대 30개까지 넣을 수 있습니다.</p>
+    <div class="editors">
+      <label>누가<textarea id="edit-who" rows="8"></textarea></label>
+      <label>어떤 모습<textarea id="edit-how" rows="8"></textarea></label>
+    </div>
+    <p id="settings-error" role="status"></p>
+    <div class="dialog-actions">
+      <button id="save" type="button">저장</button>
+      <button value="cancel">닫기</button>
+    </div>
+  </form>
+  <div id="settings-toast" role="status"></div>
+</dialog>
+<dialog id="manual-copy" aria-labelledby="copy-title">
+  <form method="dialog">
+    <h2 id="copy-title">프롬프트 직접 복사</h2>
+    <p><label for="copy-text">문장을 길게 눌러 ‘복사’를 선택해 주세요.</label></p>
+    <textarea id="copy-text" rows="3" readonly></textarea>
+    <div class="dialog-actions"><button>닫기</button></div>
+  </form>
+</dialog>
+<div id="toast" role="status"></div>
+<script src="app.js"></script>
+</body></html>
+
