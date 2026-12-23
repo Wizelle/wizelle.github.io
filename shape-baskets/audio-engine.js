@@ -8,7 +8,7 @@ class FeedbackAudio {
   }
   createMedia(name) {
     const previous=this.media[name];if(previous){previous.onplaying=null;previous.onended=null;previous.onerror=null;previous.pause();}
-    const media=new Audio('audio/'+this.files[name]);media.preload='auto';media.volume=.65;media.setAttribute('playsinline','');media.load();this.media[name]=media;return media;
+    const media=new Audio('audio/'+this.files[name]);media.preload='auto';media.setAttribute('playsinline','');media.load();this.media[name]=media;return media;
   }
   loadBytes(name) {
     if(this.loads[name])return this.loads[name];
@@ -57,7 +57,7 @@ class FeedbackAudio {
       let timer;try{await Promise.race([this.resumePromise||Promise.resolve(),new Promise(resolve=>{timer=setTimeout(resolve,800)})])}finally{clearTimeout(timer)}
       if(run!==this.run)return;if(context.state!=='running')throw Error('Audio interrupted');
     }
-    const source=context.createBufferSource(),gain=context.createGain();source.buffer=buffer;gain.gain.value=.65;source.connect(gain);gain.connect(context.destination);this.sources.add(source);source.onended=()=>{this.sources.delete(source);source.disconnect();gain.disconnect();if(run===this.run)finish()};const start=context.currentTime+.005;source.start(start);
+    const source=context.createBufferSource(),gain=context.createGain();source.buffer=buffer;source.connect(gain);gain.connect(context.destination);this.sources.add(source);source.onended=()=>{this.sources.delete(source);source.disconnect();gain.disconnect();if(run===this.run)finish()};const start=context.currentTime+.005;source.start(start);
     if(name==='complete'){const watch=()=>{if(run!==this.run)return;if(context.currentTime>=start+this.completeOffset){finish();return}this.frame=requestAnimationFrame(watch)};this.frame=requestAnimationFrame(watch)}
   }
 }
