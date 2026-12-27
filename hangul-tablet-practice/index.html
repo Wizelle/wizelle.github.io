@@ -187,7 +187,7 @@ textarea:focus{outline:3px solid var(--accent);outline-offset:1px}
 .big.small{height:48px;font-size:17px;margin-top:12px}
 #wordBody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:14px 24px 18px;display:flex;flex-direction:column;gap:12px}
 #wordBody>.note{margin:0}
-#wordCols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+#wordCols{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
 .wcol h4{margin:0 0 6px;font-size:18px;text-align:center}
 .wgrp{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px;display:grid;gap:4px;margin-bottom:10px}
 .wgrp.hard{background:var(--soft)}
@@ -214,7 +214,7 @@ textarea:focus{outline:3px solid var(--accent);outline-offset:1px}
 #pickHead h2{margin:0;font-size:26px}
 .pgrid{display:grid;gap:14px}
 .pgrid.lessons{grid-template-columns:repeat(7,minmax(0,1fr))}
-.pgrid.topics{grid-template-columns:repeat(5,minmax(0,1fr))}
+.pgrid.topics{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pick{height:112px;border-radius:18px;background:var(--bg);border:2px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:800}
 .pick b{font-size:46px;line-height:1}
 .pgrid.topics .pick{height:140px}
@@ -424,7 +424,8 @@ var TOPICS=[
   {name:'악기',icon:'🎹',sets:[['기타','드럼','피아노','리코더','첼로'],['꽹과리','바이올린','실로폰','하모니카','글로켄슈필']]},
   {name:'색깔',icon:'🎨',sets:[['파란색','노란색','초록색','보라색','분홍색'],['빨간색','까만색','하얀색','회색','주황색']]},
   {name:'장소',icon:'🏫',sets:[['학교','운동장','놀이터','시장','바닷가'],['꽃집','빵집','찜질방','썰매장','수족관']]},
-  {name:'형용사',icon:'✨',sets:[['작은','커다란','높은','어두운','둥근'],['예쁜','귀여운','멋있는','따뜻한','깨끗한']]}
+  {name:'형용사',icon:'✨',sets:[['작은','커다란','높은','어두운','둥근'],['예쁜','귀여운','멋있는','따뜻한','깨끗한']]},
+  {name:'사물',icon:'🎈',sets:[['우산','모자','풍선','로봇','자전거'],['왕관','꽃다발','망원경','썰매','회전목마']]}
 ];
 
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
@@ -458,12 +459,12 @@ function save(){try{localStorage.setItem(LS,JSON.stringify(set))}catch(e){}}
 const DEFAULT_WORDS=TOPICS.map(t=>t.sets.map(g=>g.slice()));
 function copyWords(w){return w.map(p=>p.map(g=>g.slice()))}
 function validWords(w){
-  return Array.isArray(w)&&w.length===TOPICS.length&&w.every(p=>Array.isArray(p)&&p.length===2&&
+  return Array.isArray(w)&&w.length>0&&w.length<=TOPICS.length&&w.every(p=>Array.isArray(p)&&p.length===2&&
     p.every(g=>Array.isArray(g)&&g.length===5&&g.every(x=>typeof x==='string'&&(x===''||(WORD_RE.test(x)&&x.length<=10)))));
 }
 let words=loadWords();
 function loadWords(){
-  try{const w=JSON.parse(localStorage.getItem(LSW)||'null');if(validWords(w))return w}catch(e){}
+  try{const w=JSON.parse(localStorage.getItem(LSW)||'null');if(validWords(w))return w.concat(copyWords(DEFAULT_WORDS.slice(w.length)))}catch(e){} // 주제가 늘어도 저장한 낱말은 그대로 두고 새 주제만 기본 낱말로 채움
   return copyWords(DEFAULT_WORDS);
 }
 function storeWords(){try{localStorage.setItem(LSW,JSON.stringify(words));return true}catch(e){return false}}
