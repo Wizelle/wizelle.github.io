@@ -396,15 +396,12 @@ main#activity{--rail:clamp(76px,11vw,136px)}
 #activity #scale.ten:not(.digital) .unit{top:32%;font-size:8cqi}
 /* Five slim bottles side by side */
 #activity #load.narrow .load-item{margin-inline:calc(var(--picture) * -.12)}
-/* Stage 5, before weighing: the dial is covered */
-#scale.covered .dial::after{content:"?";position:absolute;inset:0;z-index:3;display:grid;place-items:center;border-radius:50%;background:#e7edff;color:var(--blue);font-size:52cqi;font-weight:900;line-height:1}
-#activity .feedback #weigh{background:var(--blue);color:white;border:0;border-radius:20px;box-shadow:0 5px #142b96;font-weight:800}
+/* Stage 5: a sign that says whether to add or take out */
 #activity .feedback #adjust{margin:0;display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:50px;padding:5px 16px;border-radius:18px;background:#ffe38a;color:var(--ink);font-size:1.15rem;font-weight:900;white-space:nowrap}
 #activity .feedback #adjust[data-kind="more"]{background:#d5ecff}
 #activity .feedback #adjust[hidden]{display:none}
 @media(min-width:741px){
-  #activity .feedback #weigh,#activity .feedback #adjust{position:absolute;right:0;bottom:calc(100% + 12px);width:100%;font-size:clamp(1.4rem,2.5vw,2.1rem)}
-  #activity .feedback #weigh{height:84px}
+  #activity .feedback #adjust{position:absolute;right:0;bottom:calc(100% + 12px);width:100%;font-size:clamp(1.4rem,2.5vw,2.1rem)}
   #activity .feedback #adjust{height:84px}
 }
 @media(max-width:740px){#progress:has(.stage:nth-child(4)){grid-template-columns:repeat(6,42px);gap:4px}#activity #progress:has(.stage:nth-child(4)) .stage{width:42px}}
@@ -501,7 +498,6 @@ main#activity{--rail:clamp(76px,11vw,136px)}
     <div class="feedback">
       <p id="status" role="status" aria-live="polite"></p>
       <div class="weight-box"><span id="weightText">0 kg</span><button id="listen" class="speaker" type="button" aria-label="무게 듣기"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4.5L13 19.5v-15L7.500 9z"/><path fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" d="M16.200 8.700a4.700 4.700 0 0 1 0 6.600M19 5.900a8.600 8.600 0 0 1 0 12.200"/></svg></button></div>
-      <button id="weigh" type="button" hidden>무게 재기</button>
       <p id="adjust" hidden></p>
       <button id="advance" type="button" hidden>다음 문제<span aria-hidden="true">➜</span></button>
       <p id="done" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#087457"/><path fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M7 12.500l3.500 3.500L17 9"/></svg><span></span></p>
@@ -588,7 +584,7 @@ function pileQuest(target, piles, cols, rows, step, title, voice, pileCols = col
   });
   return Object.assign(q, { cols, rows, step, pileCols, cell: Math.max(...piles.map(([key]) => goods[key].wide)) });
 }
-const ESTIMATE = 4; // Stage 5: fill by guess, weigh, then add or take out.
+const ESTIMATE = 4; // Stage 5: the weight may go over the target; add or take out until it fits.
 
 const lessons = [
   [
@@ -616,9 +612,9 @@ const lessons = [
     pileQuest(3, [["book100", 8], ["book200", 8], ["book300", 8]], 5, 4, .56, "책 3 kg", "책을 골라 담아 삼 킬로그램을 만드세요.", 2)
   ],
   [
-    quest(3, ["bookA", "bookB", "bookD", "bookC"], "책 3 kg쯤", "책을 삼 킬로그램쯤 담고, 무게 재기를 누르세요."),
-    quest(3, ["paint", "bag", "notes", "sharp"], "학용품 3 kg쯤", "학용품을 삼 킬로그램쯤 담고, 무게 재기를 누르세요."),
-    quest(4, ["soy", "water", "plum", "cola2", "vita"], "음료수 4 kg쯤", "음료수를 사 킬로그램쯤 담고, 무게 재기를 누르세요.", 10)
+    quest(3, ["bookA", "bookB", "bookD", "bookC"], "책 3 kg쯤", "책을 삼 킬로그램쯤 담으세요. 넘으면 덜고, 모자라면 더 담으세요."),
+    quest(3, ["paint", "bag", "notes", "sharp"], "학용품 3 kg쯤", "학용품을 삼 킬로그램쯤 담으세요. 넘으면 덜고, 모자라면 더 담으세요."),
+    quest(4, ["soy", "water", "plum", "cola2", "vita"], "음료수 4 kg쯤", "음료수를 사 킬로그램쯤 담으세요. 넘으면 덜고, 모자라면 더 담으세요.", 10)
   ]
 ];
 
@@ -635,11 +631,6 @@ let press = null;
 
 const pointers = new Set();
 const historyByStage = lessons.map(stage => stage.map(() => []));
-// Whether the guess of each problem has been weighed.
-const weighedByStage = lessons.map(stage => stage.map(() => false));
-function estimating() {
-  return state.stage === ESTIMATE && !weighedByStage[state.stage][state.step];
-}
 
 function current() {
   return lessons[state.stage][state.step];
@@ -663,7 +654,7 @@ function weightSpeech(kg) {
 }
 const digitalByStage = lessons.map(() => false);
 function complete() {
-  return !estimating() && total() === current().target;
+  return total() === current().target;
 }
 // Remove progress stored by previous releases.
 try {
@@ -878,13 +869,9 @@ function readInstruction() {
   say($("instruction").textContent);
 }
 
-// Before weighing, name what was moved; after weighing, say the weight and what to do.
-function sayEstimate(moved = "") {
+// Say the weight and what to do next.
+function sayEstimate() {
   stopFeedback();
-  if (estimating()) {
-    if (moved) say(moved);
-    return;
-  }
   const kg = total();
   const goal = current().target;
   const next = kg > goal ? " 덜어 내세요." : kg < goal ? " 더 담으세요." : "";
@@ -1066,16 +1053,15 @@ function drawSelection() {
 function drawWeight() {
   const kg = total();
   const digital = digitalByStage[state.stage];
-  const covered = estimating();
   const max = current().max;
   scale.classList.toggle("digital", digital);
   $("load").classList.toggle("digital", digital);
   $("digitalMode").setAttribute("aria-pressed", digital);
   $("dialMode").setAttribute("aria-pressed", !digital);
-  $("turns").hidden = digital || covered || kg <= max;
+  $("turns").hidden = digital || kg <= max;
   $("turns").textContent = Math.floor(kg / max) + "바퀴 + " + kg % max + " kg";
-  $("needle").style.transform = "rotate(" + (covered ? 0 : kg * degreesPerKg()) + "deg)";
-  const text = covered ? "? kg" : weightLabel(kg);
+  $("needle").style.transform = "rotate(" + kg * degreesPerKg() + "deg)";
+  const text = weightLabel(kg);
   $("reading").textContent = text;
   // Kilograms and grams on two lines, both large
   $("weightText").replaceChildren(...text.replace("kg ", "kg|").split("|").map(part => {
@@ -1083,9 +1069,6 @@ function drawWeight() {
     line.textContent = part;
     return line;
   }));
-  scale.classList.toggle("covered", covered);
-  $("listen").hidden = covered;
-  $("weigh").hidden = !covered || !kg;
   scale.setAttribute("aria-label", "저울 " + text + ". 고른 것 올리기");
   if (current().piles) drawBox();
   else $("load").replaceChildren(...state.loaded.map((index) => {
@@ -1104,12 +1087,11 @@ function drawWeight() {
   const result = evaluateLoad();
   scale.dataset.result = result;
   drawNext();
-  const adjusting = state.stage === ESTIMATE && !covered && kg !== goal;
+  const adjusting = state.stage === ESTIMATE && kg > 0 && kg !== goal;
   $("adjust").hidden = !adjusting;
   $("adjust").textContent = kg > goal ? "덜어 내세요" : "더 담으세요";
   $("adjust").dataset.kind = kg > goal ? "less" : "more";
-  if (covered) feedback(kg ? "무게 재기를 누르세요." : "하나를 골라 저울에 올려요.");
-  else if (result === "good") feedback("목표 무게 달성", result);
+  if (result === "good") feedback("목표 무게 달성", result);
   else if (!kg) feedback("하나를 골라 저울에 올려요.");
   else if (kg > goal) feedback("목표보다 " + weightLabel(kg - goal) + " 무거워요.", result);
   else if (result === "retry") feedback($("instruction").textContent, result);
@@ -1244,11 +1226,10 @@ function rejectItem(index) {
   }, WRONG_WAIT);
 }
 
-function updateLoad(moved = "") {
+function updateLoad() {
   selected = null;
   drawWeight();
   $("paper").replaceChildren();
-  if (estimating()) return sayEstimate(moved);
   const result = evaluateLoad();
   playResult(result);
 }
@@ -1260,14 +1241,14 @@ function place(index) {
     return;
   }
   state.loaded.push(index);
-  updateLoad(current().items[index].name);
+  updateLoad();
 }
 
 function removeItem(index) {
   const position = state.loaded.indexOf(index);
   if (position < 0) return;
   state.loaded.splice(position, 1);
-  updateLoad(current().items[index].name);
+  updateLoad();
 }
 
 for (const mode of ["digitalMode", "dialMode"]) {
@@ -1276,7 +1257,6 @@ for (const mode of ["digitalMode", "dialMode"]) {
     if (digitalByStage[state.stage] === digital) return;
     digitalByStage[state.stage] = digital;
     state.loaded.length = 0;
-    weighedByStage[state.stage][state.step] = false;
     begin(state.stage, state.step, false);
   });
 }
@@ -1386,17 +1366,11 @@ onStart(scale, () => {
 onStart($("guideVoice"), readInstruction);
 onStart($("listen"), () => {
   stopFeedback();
-  if (!estimating()) say(weightSpeech(total()));
+  say(weightSpeech(total()));
 });
 onStart($("resetStage"), () => {
   for (const load of historyByStage[state.stage]) load.length = 0;
-  weighedByStage[state.stage].fill(false);
   begin(state.stage, 0);
-});
-onStart($("weigh"), () => {
-  if (!estimating() || !state.loaded.length) return;
-  weighedByStage[state.stage][state.step] = true;
-  updateLoad();
 });
 onStart($("advance"), () => {
   if (complete() && state.step + 1 < lessons[state.stage].length) {
@@ -1472,7 +1446,6 @@ function clearLoads() {
   for (const stage of historyByStage) {
     for (const load of stage) load.length = 0;
   }
-  for (const stage of weighedByStage) stage.fill(false);
 }
 function startHold(key) {
   if (holding != null || home.hidden) return;
