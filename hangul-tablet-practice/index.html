@@ -427,6 +427,9 @@ var TOPICS=[
   {name:'형용사',icon:'✨',sets:[['작은','커다란','높은','어두운','둥근'],['예쁜','귀여운','멋있는','따뜻한','깨끗한']]},
   {name:'사물',icon:'🎈',sets:[['우산','모자','풍선','로봇','자전거'],['왕관','꽃다발','망원경','썰매','회전목마']]}
 ];
+// 화면에 보이는 순서: 동물, 사물, 장소, 색깔, 악기, 형용사.
+// 저장한 낱말과 별 기록은 TOPICS의 순서에 묶여 있으므로 TOPICS는 끝에만 추가하고, 순서는 여기서 바꿈
+var TOPIC_ORDER=[0,5,3,2,1,4];
 
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 
@@ -662,11 +665,12 @@ function topicWords(t,s){return words[t][s].filter(Boolean)}
 function renderHome(){
   $('home').innerHTML='<h1>태블릿 한글 자판 연습</h1><div class="levels">'+
     '<button class="level l1" data-go="l1">1단계<span class="samples" aria-hidden="true"><span>가</span><span>나</span><span>다</span></span></button>'+
-    '<button class="level l2" data-go="l2">2단계<span class="samples" aria-hidden="true">'+TOPICS.slice(0,3).map(t=>'<span>'+esc(t.name)+'</span>').join('')+'</span></button>'+
+    '<button class="level l2" data-go="l2">2단계<span class="samples" aria-hidden="true">'+TOPIC_ORDER.slice(0,3).map(i=>'<span>'+esc(TOPICS[i].name)+'</span>').join('')+'</span></button>'+
     '</div><small class="credit">Created by Wiz (2026)</small>';
 }
 function renderTopics(){
-  $('topics').innerHTML='<div class="tgrid">'+TOPICS.map((tp,i)=>{
+  $('topics').innerHTML='<div class="tgrid">'+TOPIC_ORDER.map(i=>{
+    const tp=TOPICS[i];
     const empty=!topicWords(i,0).length&&!topicWords(i,1).length;
     const st=[0,1].map(s=>'<span class="stg">스테이지 '+(s+1)+' <span class="stars">'+starsHtml(set.best['T'+i+'-'+s]||0)+'</span></span>').join('');
     return '<button class="card tcard" data-i="'+i+'"'+(empty?' disabled':'')+'><span class="ico" aria-hidden="true">'+tp.icon+'</span><b>'+esc(tp.name)+'</b>'+(empty?'<span class="stg">낱말이 없어요</span>':st)+'</button>';
@@ -869,7 +873,8 @@ function openPicker(){
     g.innerHTML=LESSONS.map((l,i)=>'<button class="pick" data-i="'+i+'" aria-current="'+(i===sp.i)+'"><b>'+esc(l[0][0])+'</b><span class="stars">'+starsHtml(set.best['L'+i]||0)+'</span></button>').join('');
   }else{
     g.className='pgrid topics';
-    g.innerHTML=TOPICS.map((tp,i)=>{
+    g.innerHTML=TOPIC_ORDER.map(i=>{
+      const tp=TOPICS[i];
       const empty=!topicWords(i,0).length&&!topicWords(i,1).length;
       return '<button class="pick" data-i="'+i+'" aria-current="'+(i===sp.t)+'"'+(empty?' disabled':'')+'><span class="ico" aria-hidden="true">'+tp.icon+'</span><b>'+esc(tp.name)+'</b></button>';
     }).join('');
@@ -957,7 +962,7 @@ $('fsBtn').addEventListener('click',()=>{
 /* 교사 설정 */
 let wordDirty=false,closeArmed=false;
 function buildWordInputs(){
-  $('wordCols').innerHTML=TOPICS.map((tp,t)=>'<div class="wcol"><h4>'+tp.icon+' '+esc(tp.name)+'</h4>'+[0,1].map(s=>
+  $('wordCols').innerHTML=TOPIC_ORDER.map(t=>[TOPICS[t],t]).map(([tp,t])=>'<div class="wcol"><h4>'+tp.icon+' '+esc(tp.name)+'</h4>'+[0,1].map(s=>
     '<div class="wgrp'+(s?' hard':'')+'" role="group" aria-label="'+esc(tp.name)+' 스테이지 '+(s+1)+'"><span>스테이지 '+(s+1)+'</span>'+
     [0,1,2,3,4].map(k=>'<input id="w'+t+s+k+'" maxlength="10" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="빈칸" aria-label="'+esc(tp.name)+' 스테이지 '+(s+1)+' '+(k+1)+'번째 낱말">').join('')+
     '</div>').join('')+'</div>').join('');
