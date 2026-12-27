@@ -446,6 +446,15 @@ main#activity{--rail:clamp(76px,11vw,136px)}
 #activity.piled #scale.digital #reading{width:50%;font-size:clamp(14px,min(3dvh,1.75vw),30px);white-space:nowrap}
 @media(max-aspect-ratio:1/1){#activity.piled #scale.digital #reading{font-size:clamp(14px,2.9vw,30px)}}
 #activity.piled.long-rows{--fit:2.6}
+/* The weight box takes only the room beside the scale, so it never covers it */
+@media(min-width:741px) and (min-aspect-ratio:4/5){
+  #activity .bench:has(#scale.digital,#load.basket) .feedback{width:min(clamp(200px,24vw,330px),max(172px,calc((100% - var(--deck)) / 2 + var(--rail) - 8px)))}
+  #activity .feedback #adjust,#activity .feedback #done{padding-inline:8px;font-size:min(clamp(1.4rem,2.5vw,2.1rem),13cqi)}
+  #activity .feedback #advance{font-size:min(clamp(1rem,1.9vw,1.5rem),11cqi)}
+}
+#activity.piled #scale.digital #reading{width:54%;letter-spacing:-.06em}
+@media(min-width:1281px) and (min-aspect-ratio:4/5){#activity.piled.long-rows{--fit:2.9}}
+@media(max-aspect-ratio:4/5) and (min-width:741px){#activity:has(.stage:nth-child(4)) .bench:has(#scale.digital) #load{margin-top:4.5dvh}}
 /* A wide picture, shown at the same size in the supply area and on the scale */
 #activity .item img.object.large,#activity .load-item img.object.large{width:calc(var(--picture) * 2.2);max-width:100%;height:calc(var(--picture) * .9);object-position:center bottom}
 #activity .load-item img.object.large{max-width:none}
