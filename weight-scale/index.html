@@ -440,7 +440,7 @@ main#activity{--rail:clamp(76px,11vw,136px)}
 .pile-label b{font-weight:800}
 .pile-label span{color:#8e1230;font-weight:800}
 @media(max-aspect-ratio:1/1){
-  #activity.piled{--tray:13dvh;--fit:2.6;--u:min(calc(var(--tray) / max(var(--tall),var(--fit))),calc((94vw - 40px - var(--piles) * 38px) / var(--across-all)),calc(var(--room) / var(--cells)))}
+  #activity.piled{--tray:13dvh;--fit:3.1;--u:min(calc(var(--tray) / max(var(--tall),var(--fit))),calc((94vw - 40px - var(--piles) * 38px) / var(--across-all)),calc(var(--room) / var(--cells)))}
   #activity.piled #items .pile{flex-direction:column;gap:6px}
   .pile-label{display:flex;gap:8px}
 }
@@ -612,8 +612,8 @@ const lessons = [
     pileQuest(3, [["battery100", 30], ["wood100", 30]], 10, 3, .8, "건전지·나무 3 kg", "건전지와 나무 조각을 하나씩 담아 삼 킬로그램을 만드세요."),
     quest(2, ["pork", "sugar1", "sugar1"], "2 kg 재기", "이 킬로그램을 만드세요."),
     pileQuest(2, [["wood100", 20]], 10, 2, .8, "나무 조각 2 kg", "나무 조각을 하나씩 담아 이 킬로그램을 만드세요."),
-    // All fifteen books together weigh exactly 3 kg, so any order works and it never goes over.
-    pileQuest(3, [["book100", 5], ["book200", 5], ["book300", 5]], 5, 3, .56, "책 3 kg", "책을 한 권씩 담아 삼 킬로그램을 만드세요.", 2)
+    // 4.8 kg of books: the student chooses which ones make 3 kg.
+    pileQuest(3, [["book100", 8], ["book200", 8], ["book300", 8]], 5, 4, .56, "책 3 kg", "책을 골라 담아 삼 킬로그램을 만드세요.", 2)
   ],
   [
     quest(3, ["bookA", "bookB", "bookD", "bookC"], "책 3 kg쯤", "책을 삼 킬로그램쯤 담고, 무게 재기를 누르세요."),
@@ -964,15 +964,16 @@ function waiting(pile) {
   for (let i = pile.first; i < pile.first + pile.count; i++) if (!state.loaded.includes(i)) indexes.push(i);
   return indexes;
 }
-// Rows of cols objects; each one lies on those below it, which may differ in thickness.
+// Each object goes on the lowest of the columns, so equal objects fill row by row.
 function arrange(elements, objects, cols, cell) {
   const tops = Array(cols).fill(0);
+  const counts = Array(cols).fill(0);
   elements.forEach((element, slot) => {
-    const col = slot % cols;
+    const col = tops.indexOf(Math.min(...tops));
     element.style.setProperty("--x", (col - (cols - 1) / 2) * cell);
     element.style.setProperty("--y", tops[col]);
-    element.style.zIndex = Math.floor(slot / cols) + 1;
-    tops[col] += objects[slot].thick || current().step;
+    element.style.zIndex = ++counts[col];
+    tops[col] = Math.round((tops[col] + (objects[slot].thick || current().step)) * 100) / 100;
   });
 }
 // The picture in the supply area where an object goes back to.
