@@ -444,9 +444,10 @@ main#activity{--rail:clamp(76px,11vw,136px)}
   #activity.piled #items .pile{flex-direction:column;gap:6px}
   .pile-label{display:flex;gap:8px}
 }
-@media(min-width:741px){#activity.piled #weightText:has(span + span){font-size:19cqi;line-height:1.15}#activity.piled .weight-box{min-height:36cqi;padding-block:4cqi}}
+@media(min-width:741px){#activity.piled #weightText{font-size:19cqi;line-height:1.15}#activity.piled .weight-box{min-height:36cqi;padding-block:4cqi}}
 @media(max-width:740px){#activity.piled{--room:calc(94vw - 60px)}#activity.piled #weightText span{display:inline}#activity.piled #weightText span + span{margin-left:.3em}}
-#activity.piled #scale.digital #reading{font-size:clamp(16px,3dvh,32px);white-space:nowrap}
+#activity.piled #scale.digital #reading{width:50%;font-size:clamp(14px,min(3dvh,1.75vw),30px);white-space:nowrap}
+@media(max-aspect-ratio:1/1){#activity.piled #scale.digital #reading{font-size:clamp(14px,2.9vw,30px)}}
 </style>
 </head>
 <body>
